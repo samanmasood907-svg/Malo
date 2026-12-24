@@ -73,6 +73,7 @@ static inline void invokeVoid(UINT64 hash, Args... args) {
     (nativePush(args), ...);
     nativeCall();
 }
+
 Ped PLAYER_PED_ID() { return invoke<Ped>(0xD80958FC74E988A6); }
 Vector3 GET_ENTITY_COORDS(Entity entity, BOOL alive) { return invoke<Vector3>(0x3FEF770D40960D5A, entity, alive); }
 float GET_ENTITY_HEADING(Entity entity) { return invoke<float>(0xE83D4F9BA2A38914, entity); }
@@ -162,6 +163,7 @@ struct OwnedCar {
 struct ParkingSpot {
     std::string name;
     Vector3 coords;
+    Vector3 spawnCoords;
     float heading;
 };
 
@@ -179,25 +181,35 @@ int g_CurrentParkingIdx = -1;
 std::string g_NotifyMsg = "";
 DWORD g_NotifyTimer = 0;
 
-const Vector3 DEALERSHIP_MARKER = { -33.7f, 0, -1102.0f, 0, 26.4f, 0 };
-const Vector3 DEALERSHIP_PREVIEW_POS = { -45.5f, 0, -1098.2f, 0, 26.4f, 0 };
-const float DEALERSHIP_PREVIEW_HEADING = 160.0f;
+const Vector3 DEALERSHIP_MARKER = { -39.5f, 0, -1099.5f, 0, 26.4f, 0 };
+const Vector3 DEALERSHIP_PREVIEW_POS = { -46.8f, 0, -1096.8f, 0, 26.4f, 0 };
+const float DEALERSHIP_PREVIEW_HEADING = 200.0f;
 const Vector3 DEALERSHIP_SPAWN_POS = { -23.5f, 0, -1094.5f, 0, 26.6f, 0 };
 const float DEALERSHIP_SPAWN_HEADING = 340.0f;
 
 std::vector<ParkingSpot> g_ParkingSpots = {
-    { "Pillbox Hill Parking", { 215.8f, 0, -809.6f, 0, 30.7f, 0 }, 250.0f },
-    { "Legion Square Parking", { 232.8f, 0, -790.2f, 0, 30.6f, 0 }, 160.0f },
-    { "Vespucci Beach Parking", { -1185.4f, 0, -1509.8f, 0, 4.3f, 0 }, 125.0f },
-    { "Del Perro Pier Parking", { -1686.5f, 0, -1056.2f, 0, 13.0f, 0 }, 50.0f },
-    { "Vinewood Parking", { 364.2f, 0, 297.8f, 0, 103.5f, 0 }, 340.0f },
-    { "Rockford Hills Parking", { -728.4f, 0, -63.8f, 0, 41.7f, 0 }, 205.0f },
-    { "Airport Parking", { -958.2f, 0, -2695.4f, 0, 13.8f, 0 }, 60.0f },
-    { "Mirror Park Parking", { 1035.6f, 0, -763.4f, 0, 57.9f, 0 }, 90.0f },
-    { "Sandy Shores Parking", { 1737.5f, 0, 3709.8f, 0, 34.1f, 0 }, 20.0f },
-    { "Grapeseed Parking", { 1692.4f, 0, 4785.2f, 0, 41.9f, 0 }, 90.0f },
-    { "Paleto Bay Parking", { 105.4f, 0, 6613.2f, 0, 31.8f, 0 }, 225.0f },
-    { "Chumash Parking", { -3145.0f, 0, 1125.0f, 0, 20.8f, 0 }, 80.0f }
+    { "Dealership Side Parking", { -14.5f, 0, -1085.5f, 0, 26.7f, 0 }, { -18.5f, 0, -1079.5f, 0, 26.7f, 0 }, 340.0f },
+    { "Legion Square Central Parking", { 215.8f, 0, -809.6f, 0, 30.7f, 0 }, { 222.5f, 0, -804.0f, 0, 30.7f, 0 }, 250.0f },
+    { "Vespucci Beach Parking", { -1185.4f, 0, -1509.8f, 0, 4.3f, 0 }, { -1191.0f, 0, -1504.5f, 0, 4.3f, 0 }, 125.0f },
+    { "Del Perro Pier Parking", { -1686.5f, 0, -1056.2f, 0, 13.0f, 0 }, { -1692.0f, 0, -1050.5f, 0, 13.0f, 0 }, 50.0f },
+    { "Vinewood Boulevard Parking", { 364.2f, 0, 297.8f, 0, 103.5f, 0 }, { 370.0f, 0, 292.0f, 0, 103.5f, 0 }, 340.0f },
+    { "Rockford Hills Parking", { -728.4f, 0, -63.8f, 0, 41.7f, 0 }, { -734.0f, 0, -58.0f, 0, 41.7f, 0 }, 205.0f },
+    { "Little Seoul Parking", { -628.5f, 0, -915.2f, 0, 23.8f, 0 }, { -634.0f, 0, -910.0f, 0, 23.8f, 0 }, 90.0f },
+    { "Strawberry / Grove St Parking", { 85.4f, 0, -1955.2f, 0, 20.7f, 0 }, { 91.0f, 0, -1950.0f, 0, 20.7f, 0 }, 320.0f },
+    { "LS Airport (LSIA) Parking", { -958.2f, 0, -2695.4f, 0, 13.8f, 0 }, { -964.0f, 0, -2690.0f, 0, 13.8f, 0 }, 60.0f },
+    { "La Mesa / East LS Parking", { 845.2f, 0, -1355.4f, 0, 26.3f, 0 }, { 851.0f, 0, -1350.0f, 0, 26.3f, 0 }, 180.0f },
+    { "Mirror Park Parking", { 1035.6f, 0, -763.4f, 0, 57.9f, 0 }, { 1041.0f, 0, -758.0f, 0, 57.9f, 0 }, 90.0f },
+    { "Casino / Vinewood Park Parking", { 925.4f, 0, 45.2f, 0, 80.9f, 0 }, { 931.0f, 0, 51.0f, 0, 80.9f, 0 }, 60.0f },
+    { "Pacific Bluffs / Golf Club Parking", { -1425.0f, 0, -245.5f, 0, 46.3f, 0 }, { -1431.0f, 0, -240.0f, 0, 46.3f, 0 }, 135.0f },
+    { "Chumash Highway Parking", { -3145.0f, 0, 1125.0f, 0, 20.8f, 0 }, { -3150.0f, 0, 1130.0f, 0, 20.8f, 0 }, 80.0f },
+    { "Fort Zancudo Parking", { -2535.4f, 0, 2320.8f, 0, 33.0f, 0 }, { -2541.0f, 0, 2326.0f, 0, 33.0f, 0 }, 210.0f },
+    { "Harmony / Route 68 Parking", { 585.2f, 0, 2725.4f, 0, 42.0f, 0 }, { 591.0f, 0, 2731.0f, 0, 42.0f, 0 }, 185.0f },
+    { "Sandy Shores Airfield Parking", { 1737.5f, 0, 3709.8f, 0, 34.1f, 0 }, { 1743.0f, 0, 3715.0f, 0, 34.1f, 0 }, 20.0f },
+    { "Sandy Shores Hospital Parking", { 1855.2f, 0, 3680.4f, 0, 34.2f, 0 }, { 1861.0f, 0, 3685.0f, 0, 34.2f, 0 }, 210.0f },
+    { "Grapeseed Main Parking", { 1692.4f, 0, 4785.2f, 0, 41.9f, 0 }, { 1698.0f, 0, 4790.0f, 0, 41.9f, 0 }, 90.0f },
+    { "Mount Chiliad Parking", { 2515.4f, 0, 4110.2f, 0, 38.6f, 0 }, { 2521.0f, 0, 4115.0f, 0, 38.6f, 0 }, 150.0f },
+    { "Paleto Bay Center Parking", { 105.4f, 0, 6613.2f, 0, 31.8f, 0 }, { 111.0f, 0, 6619.0f, 0, 31.8f, 0 }, 225.0f },
+    { "Paleto Bay South Gas Parking", { -155.2f, 0, 6215.8f, 0, 31.2f, 0 }, { -161.0f, 0, 6221.0f, 0, 31.2f, 0 }, 45.0f }
 };
 
 std::vector<std::string> g_Categories = {
@@ -250,6 +262,7 @@ std::vector<DealershipCar> g_AllCars = {
     { "Sports Classics", "Stinger", "stinger", 66000 }, { "Sports Classics", "Stinger GT", "stingergt", 69000 }, { "Sports Classics", "Stirling GT", "feltzer3", 72000 },
     { "Sports Classics", "Swinger", "swinger", 75000 }, { "Sports Classics", "Torero", "torero", 77000 }, { "Sports Classics", "Tornado", "tornado", 24000 },
     { "Sports Classics", "Turismo Classic", "turismo2", 73000 }, { "Sports Classics", "Viseris", "viseris", 71000 }, { "Sports Classics", "Z-Type", "ztype", 85000 },
+
     // MUSCLE
     { "Muscle", "Blade", "blade", 34000 }, { "Muscle", "Buccaneer", "buccaneer", 33000 }, { "Muscle", "Chino", "chino", 32000 },
     { "Muscle", "Clique", "clique", 46000 }, { "Muscle", "Coquette BlackFin", "coquette3", 54000 }, { "Muscle", "Deviant", "deviant", 44000 },
@@ -264,57 +277,47 @@ std::vector<DealershipCar> g_AllCars = {
     { "Muscle", "Vigero", "vigero", 28000 }, { "Muscle", "Virgo", "virgo", 30000 }, { "Muscle", "Voodoo", "voodoo", 27000 },
     { "Muscle", "Yosemite", "yosemite", 39000 },
 
-    // SEDANS
+    // SEDANS & SUVs
     { "Sedans", "Asea", "asea", 12000 }, { "Sedans", "Asterope", "asterope", 15000 }, { "Sedans", "Cognoscenti", "cognoscenti", 42000 },
-    { "Sedans", "Cognoscenti 55", "cog55", 40000 }, { "Sedans", "Emperor", "emperor", 13000 }, { "Sedans", "Fugitive", "fugitive", 22000 },
-    { "Sedans", "Glendale", "glendale", 19000 }, { "Sedans", "Ingot", "ingot", 14000 }, { "Sedans", "Intruder", "intruder", 18000 },
-    { "Sedans", "Premier", "premier", 14000 }, { "Sedans", "Primo", "primo", 15000 }, { "Sedans", "Primo Custom", "primo2", 24000 },
-    { "Sedans", "Regina", "regina", 11000 }, { "Sedans", "Schafter", "schafter2", 28000 }, { "Sedans", "Stafford", "stafford", 48000 },
-    { "Sedans", "Stanier", "stanier", 13000 }, { "Sedans", "Stratum", "stratum", 16000 }, { "Sedans", "Stretch", "stretch", 52000 },
+    { "Sedans", "Fugitive", "fugitive", 22000 }, { "Sedans", "Glendale", "glendale", 19000 }, { "Sedans", "Intruder", "intruder", 18000 },
+    { "Sedans", "Premier", "premier", 14000 }, { "Sedans", "Primo", "primo", 15000 }, { "Sedans", "Schafter", "schafter2", 28000 },
+    { "Sedans", "Stafford", "stafford", 48000 }, { "Sedans", "Stanier", "stanier", 13000 }, { "Sedans", "Stratum", "stratum", 16000 },
     { "Sedans", "Super Diamond", "superd", 45000 }, { "Sedans", "Surge", "surge", 21000 }, { "Sedans", "Tailgater", "tailgater", 25000 },
     { "Sedans", "Warrener", "warrener", 17000 }, { "Sedans", "Washington", "washington", 17000 },
-
-    // SUVs
-    { "SUVs", "Baller", "baller", 38000 }, { "SUVs", "Baller 2", "baller2", 42000 }, { "SUVs", "Baller LE", "baller3", 48000 },
-    { "SUVs", "Baller LE LWB", "baller4", 52000 }, { "SUVs", "BeeJay XL", "bjxl", 26000 }, { "SUVs", "Cavalcade", "cavalcade", 30000 },
-    { "SUVs", "Cavalcade 2", "cavalcade2", 32000 }, { "SUVs", "Contender", "contender", 54000 }, { "SUVs", "Dubsta", "dubsta", 42000 },
-    { "SUVs", "Dubsta 2", "dubsta2", 46000 }, { "SUVs", "FQ 2", "fq2", 27000 }, { "SUVs", "Granger", "granger", 35000 },
-    { "SUVs", "Gresley", "gresley", 29000 }, { "SUVs", "Habanero", "habanero", 24000 }, { "SUVs", "Huntley S", "huntley", 46000 },
-    { "SUVs", "Landstalker", "landstalker", 28000 }, { "SUVs", "Mesa", "mesa", 25000 }, { "SUVs", "Novak", "novak", 56000 },
-    { "SUVs", "Patriot", "patriot", 34000 }, { "SUVs", "Radius", "radi", 22000 }, { "SUVs", "Rebla GTS", "rebla", 62000 },
-    { "SUVs", "Rocoto", "rocoto", 36000 }, { "SUVs", "Seminole", "seminole", 23000 }, { "SUVs", "Serrano", "serrano", 31000 },
+    { "SUVs", "Baller", "baller", 38000 }, { "SUVs", "Baller LE", "baller3", 48000 }, { "SUVs", "BeeJay XL", "bjxl", 26000 },
+    { "SUVs", "Cavalcade", "cavalcade2", 32000 }, { "SUVs", "Contender", "contender", 54000 }, { "SUVs", "Dubsta", "dubsta", 42000 },
+    { "SUVs", "FQ 2", "fq2", 27000 }, { "SUVs", "Granger", "granger", 35000 }, { "SUVs", "Gresley", "gresley", 29000 },
+    { "SUVs", "Huntley S", "huntley", 46000 }, { "SUVs", "Landstalker", "landstalker", 28000 }, { "SUVs", "Mesa", "mesa", 25000 },
+    { "SUVs", "Novak", "novak", 56000 }, { "SUVs", "Patriot", "patriot", 34000 }, { "SUVs", "Radius", "radi", 22000 },
+    { "SUVs", "Rebla GTS", "rebla", 62000 }, { "SUVs", "Rocoto", "rocoto", 36000 }, { "SUVs", "Serrano", "serrano", 31000 },
     { "SUVs", "Toros", "toros", 68000 }, { "SUVs", "XLS", "xls", 44000 },
 
-    // COUPES & COMPACTS
+    // COUPES, COMPACTS, MOTORCYCLES, OFF-ROAD, VANS
     { "Coupes", "Cognoscenti Cabrio", "cogcabrio", 44000 }, { "Coupes", "Exemplar", "exemplar", 42000 }, { "Coupes", "F620", "f620", 39000 },
     { "Coupes", "Felon", "felon", 35000 }, { "Coupes", "Felon GT", "felon2", 38000 }, { "Coupes", "Jackal", "jackal", 33000 },
-    { "Coupes", "Oracle XS", "oracle", 34000 }, { "Coupes", "Oracle", "oracle2", 36000 }, { "Coupes", "Sentinel", "sentinel", 36000 },
-    { "Coupes", "Sentinel XS", "sentinel2", 38000 }, { "Coupes", "Windsor", "windsor", 55000 }, { "Coupes", "Windsor Drop", "windsor2", 58000 },
-    { "Coupes", "Zion", "zion", 32000 }, { "Coupes", "Zion Cabrio", "zion2", 34000 },
+    { "Coupes", "Oracle", "oracle2", 36000 }, { "Coupes", "Sentinel XS", "sentinel2", 38000 }, { "Coupes", "Windsor", "windsor", 55000 },
+    { "Coupes", "Zion", "zion", 32000 },
     { "Compacts", "Asbo", "asbo", 13000 }, { "Compacts", "Blista", "blista", 9000 }, { "Compacts", "Brioso R/A", "brioso", 14000 },
-    { "Compacts", "Dilettante", "dilettante", 8000 }, { "Compacts", "Issi", "issi2", 11000 }, { "Compacts", "Issi Classic", "issi3", 12500 },
-    { "Compacts", "Kanjo", "kanjo", 16000 }, { "Compacts", "Panto", "panto", 7500 }, { "Compacts", "Prairie", "prairie", 10000 },
-    { "Compacts", "Rhapsody", "rhapsody", 9500 },
-
-    // MOTORCYCLES, OFF-ROAD & VANS
+    { "Compacts", "Dilettante", "dilettante", 8000 }, { "Compacts", "Issi", "issi2", 11000 }, { "Compacts", "Kanjo", "kanjo", 16000 },
+    { "Compacts", "Panto", "panto", 7500 }, { "Compacts", "Prairie", "prairie", 10000 }, { "Compacts", "Rhapsody", "rhapsody", 9500 },
     { "Motorcycles", "Akuma", "akuma", 16000 }, { "Motorcycles", "Bagger", "bagger", 15000 }, { "Motorcycles", "Bati 801", "bati", 18000 },
-    { "Motorcycles", "BF400", "bf400", 16500 }, { "Motorcycles", "Carbon RS", "carbonrs", 20000 }, { "Motorcycles", "Cliffhanger", "cliffhanger", 21000 },
-    { "Motorcycles", "Daemon", "daemon", 17000 }, { "Motorcycles", "Double-T", "double", 17000 }, { "Motorcycles", "Enduro", "enduro", 12000 },
-    { "Motorcycles", "Faggio", "faggio2", 5000 }, { "Motorcycles", "Gargoyle", "gargoyle", 24000 }, { "Motorcycles", "Hakuchou", "hakuchou", 24000 },
-    { "Motorcycles", "Hakuchou Drag", "hakuchou2", 34000 }, { "Motorcycles", "Hexer", "hexer", 16000 }, { "Motorcycles", "Innovation", "innovation", 22000 },
-    { "Motorcycles", "Lectro", "lectro", 26000 }, { "Motorcycles", "Manchez", "manchez", 14500 }, { "Motorcycles", "Nemesis", "nemesis", 13000 },
-    { "Motorcycles", "PCJ 600", "pcj", 11000 }, { "Motorcycles", "Ruffian", "ruffian", 12000 }, { "Motorcycles", "Sanchez", "sanchez", 10000 },
-    { "Motorcycles", "Shotaro", "shotaro", 65000 }, { "Motorcycles", "Thrust", "thrust", 25000 }, { "Motorcycles", "Vader", "vader", 12500 },
-    { "Off-Road", "Bifta", "bifta", 19000 }, { "Off-Road", "Blazer", "blazer", 9500 }, { "Off-Road", "Bodhi", "bodhi2", 16000 },
-    { "Off-Road", "Brawler", "brawler", 45000 }, { "Off-Road", "Caracara 4x4", "caracara2", 56000 }, { "Off-Road", "Dubsta 6x6", "dubsta3", 68000 },
-    { "Off-Road", "Dune Buggy", "dune", 15000 }, { "Off-Road", "Everon", "everon", 58000 }, { "Off-Road", "Freecrawler", "freecrawler", 48000 },
-    { "Off-Road", "Injection", "bfinjection", 14000 }, { "Off-Road", "Insurgent", "insurgent2", 85000 }, { "Off-Road", "Kamacho", "kamacho", 49000 },
-    { "Off-Road", "Nightshark", "nightshark", 88000 }, { "Off-Road", "Rebel", "rebel2", 17000 }, { "Off-Road", "Sandking XL", "sandking", 28000 },
-    { "Off-Road", "Trophy Truck", "trophytruck", 52000 },
-    { "Vans", "Bison", "bison", 21000 }, { "Vans", "Bobcat XL", "bobcatxl", 19000 }, { "Vans", "Burrito", "burrito3", 18000 },
-    { "Vans", "Camper", "camper", 24000 }, { "Vans", "Gang Burrito", "gburrito2", 28000 }, { "Vans", "Journey", "journey", 16000 },
-    { "Vans", "Minivan", "minivan", 17000 }, { "Vans", "Paradise", "paradise", 20000 }, { "Vans", "Rumpo Custom", "rumpo3", 36000 },
-    { "Vans", "Speedo", "speedo", 18500 }, { "Vans", "Surfer", "surfer", 15000 }, { "Vans", "Youga", "youga", 20500 }
+{ "Motorcycles", "BF400", "bf400", 16500 }, { "Motorcycles", "Carbon RS", "carbonrs", 20000 }, { "Motorcycles", "Daemon", "daemon", 17000 },
+{ "Motorcycles", "Double-T", "double", 17000 }, { "Motorcycles", "Enduro", "enduro", 12000 }, { "Motorcycles", "Faggio", "faggio2", 5000 },
+{ "Motorcycles", "Gargoyle", "gargoyle", 24000 }, { "Motorcycles", "Hakuchou", "hakuchou", 24000 }, { "Motorcycles", "Hakuchou Drag", "hakuchou2", 34000 },
+{ "Motorcycles", "Hexer", "hexer", 16000 }, { "Motorcycles", "Lectro", "lectro", 26000 }, { "Motorcycles", "Manchez", "manchez", 14500 },
+{ "Motorcycles", "Nemesis", "nemesis", 13000 }, { "Motorcycles", "PCJ 600", "pcj", 11000 }, { "Motorcycles", "Ruffian", "ruffian", 12000 },
+{ "Motorcycles", "Sanchez", "sanchez", 10000 }, { "Motorcycles", "Shotaro", "shotaro", 65000 }, { "Motorcycles", "Thrust", "thrust", 25000 },
+{ "Motorcycles", "Vader", "vader", 12500 },
+{ "Off-Road", "Bifta", "bifta", 19000 }, { "Off-Road", "Blazer", "blazer", 9500 }, { "Off-Road", "Bodhi", "bodhi2", 16000 },
+{ "Off-Road", "Brawler", "brawler", 45000 }, { "Off-Road", "Caracara 4x4", "caracara2", 56000 }, { "Off-Road", "Dubsta 6x6", "dubsta3", 68000 },
+{ "Off-Road", "Dune Buggy", "dune", 15000 }, { "Off-Road", "Everon", "everon", 58000 }, { "Off-Road", "Freecrawler", "freecrawler", 48000 },
+{ "Off-Road", "Injection", "bfinjection", 14000 }, { "Off-Road", "Insurgent", "insurgent2", 85000 }, { "Off-Road", "Kamacho", "kamacho", 49000 },
+{ "Off-Road", "Nightshark", "nightshark", 88000 }, { "Off-Road", "Rebel", "rebel2", 17000 }, { "Off-Road", "Sandking XL", "sandking", 28000 },
+{ "Off-Road", "Trophy Truck", "trophytruck", 52000 },
+{ "Vans", "Bison", "bison", 21000 }, { "Vans", "Bobcat XL", "bobcatxl", 19000 }, { "Vans", "Burrito", "burrito3", 18000 },
+{ "Vans", "Camper", "camper", 24000 }, { "Vans", "Gang Burrito", "gburrito2", 28000 }, { "Vans", "Journey", "journey", 16000 },
+{ "Vans", "Minivan", "minivan", 17000 }, { "Vans", "Paradise", "paradise", 20000 }, { "Vans", "Rumpo Custom", "rumpo3", 36000 },
+{ "Vans", "Speedo", "speedo", 18500 }, { "Vans", "Surfer", "surfer", 15000 }, { "Vans", "Youga", "youga", 20500 }
 };
 void ShowNotification(const std::string& msg) {
     g_NotifyMsg = msg;
@@ -368,13 +371,29 @@ void LoadDatabase() {
         while (std::getline(ss, item, '|')) t.push_back(item);
         if (t.size() >= 24) {
             OwnedCar c;
-            c.id = std::stoi(t[0]); c.owner = t[1]; c.displayName = t[2]; c.modelName = t[3];
-            c.primaryColor = std::stoi(t[4]); c.secondaryColor = std::stoi(t[5]); c.pearlescentColor = std::stoi(t[6]);
-            c.wheelColor = std::stoi(t[7]); c.wheelType = std::stoi(t[8]); c.windowTint = std::stoi(t[9]);
-            c.modEngine = std::stoi(t[10]); c.modBrakes = std::stoi(t[11]); c.modTransmission = std::stoi(t[12]);
-            c.modSuspension = std::stoi(t[13]); c.modArmor = std::stoi(t[14]); c.modTurbo = std::stoi(t[15]);
-            c.modSpoiler = std::stoi(t[16]); c.modFrontBumper = std::stoi(t[17]); c.modRearBumper = std::stoi(t[18]);
-            c.modSkirts = std::stoi(t[19]); c.modExhaust = std::stoi(t[20]); c.modHood = std::stoi(t[21]); c.modRoof = std::stoi(t[22]);
+            c.id = std::stoi(t[0]);
+            c.owner = t[1];
+            c.displayName = t[2];
+            c.modelName = t[3];
+            c.primaryColor = std::stoi(t[4]);
+            c.secondaryColor = std::stoi(t[5]);
+            c.pearlescentColor = std::stoi(t[6]);
+            c.wheelColor = std::stoi(t[7]);
+            c.wheelType = std::stoi(t[8]);
+            c.windowTint = std::stoi(t[9]);
+            c.modEngine = std::stoi(t[10]);
+            c.modBrakes = std::stoi(t[11]);
+            c.modTransmission = std::stoi(t[12]);
+            c.modSuspension = std::stoi(t[13]);
+            c.modArmor = std::stoi(t[14]);
+            c.modTurbo = std::stoi(t[15]);
+            c.modSpoiler = std::stoi(t[16]);
+            c.modFrontBumper = std::stoi(t[17]);
+            c.modRearBumper = std::stoi(t[18]);
+            c.modSkirts = std::stoi(t[19]);
+            c.modExhaust = std::stoi(t[20]);
+            c.modHood = std::stoi(t[21]);
+            c.modRoof = std::stoi(t[22]);
             c.plateText = t[23];
             g_OwnedCars.push_back(c);
         }
@@ -395,22 +414,29 @@ std::vector<DealershipCar> GetCarsInCategory(const std::string& cat) {
 }
 
 int GetPlayerCash() {
-    Hash statHash = GET_HASH_KEY("SP0_TOTAL_CASH");
+    int c0 = 0, c1 = 0, c2 = 0;
+    STAT_GET_INT(GET_HASH_KEY("SP0_TOTAL_CASH"), &c0, -1);
+    STAT_GET_INT(GET_HASH_KEY("SP1_TOTAL_CASH"), &c1, -1);
+    STAT_GET_INT(GET_HASH_KEY("SP2_TOTAL_CASH"), &c2, -1);
+
     Hash model = GET_ENTITY_MODEL(PLAYER_PED_ID());
-    if (model == GET_HASH_KEY("player_one")) statHash = GET_HASH_KEY("SP1_TOTAL_CASH");
-    else if (model == GET_HASH_KEY("player_two")) statHash = GET_HASH_KEY("SP2_TOTAL_CASH");
-    int cash = 0;
-    STAT_GET_INT(statHash, &cash, -1);
-    return cash;
+    if (model == GET_HASH_KEY("player_one")) return c1;
+    if (model == GET_HASH_KEY("player_two")) return c2;
+    return c0;
 }
 
-void SetPlayerCash(int amount) {
+void DeductPlayerCash(int amount) {
     Hash statHash = GET_HASH_KEY("SP0_TOTAL_CASH");
     Hash model = GET_ENTITY_MODEL(PLAYER_PED_ID());
     if (model == GET_HASH_KEY("player_one")) statHash = GET_HASH_KEY("SP1_TOTAL_CASH");
     else if (model == GET_HASH_KEY("player_two")) statHash = GET_HASH_KEY("SP2_TOTAL_CASH");
-    STAT_SET_INT(statHash, amount, true);
+
+    int current = 0;
+    STAT_GET_INT(statHash, &current, -1);
+    int newBalance = std::max(0, current - amount);
+    STAT_SET_INT(statHash, newBalance, true);
 }
+
 void ApplyCarCustomization(Vehicle veh, const OwnedCar& data) {
     SET_VEHICLE_MOD_KIT(veh, 0);
     SET_VEHICLE_COLOURS(veh, data.primaryColor, data.secondaryColor);
@@ -477,7 +503,8 @@ void SpawnPreviewVehicle(const std::string& modelName, Vector3 pos, float headin
     if (!HAS_MODEL_LOADED(model)) return;
 
     g_PreviewVehicle = CREATE_VEHICLE(model, pos.x, pos.y, pos.z, heading, false, false);
-    SET_ENTITY_ALPHA(g_PreviewVehicle, 210, false);
+    SET_VEHICLE_ON_GROUND_PROPERLY(g_PreviewVehicle);
+    SET_ENTITY_ALPHA(g_PreviewVehicle, 215, false);
     FREEZE_ENTITY_POSITION(g_PreviewVehicle, true);
     SET_ENTITY_COLLISION(g_PreviewVehicle, false, false);
     SET_VEHICLE_DOORS_LOCKED(g_PreviewVehicle, 2);
@@ -503,6 +530,7 @@ void SpawnRealVehicle(OwnedCar& carData, Vector3 pos, float heading) {
 
     Vehicle veh = CREATE_VEHICLE(model, pos.x, pos.y, pos.z, heading, true, false);
     SET_VEHICLE_ON_GROUND_PROPERLY(veh);
+    SET_ENTITY_AS_MISSION_ENTITY(veh, true, true);
     ApplyCarCustomization(veh, carData);
 
     SET_PED_INTO_VEHICLE(PLAYER_PED_ID(), veh, -1);
@@ -524,240 +552,222 @@ void DrawTextUI(const std::string& text, float x, float y, float scale, int r, i
 
 void DrawMenu() {
     if (g_MenuState == MENU_CLOSED) return;
-    float menuX = 0.16f, menuY = 0.14f, menuW = 0.25f;
+    float menuX = 0.16f, menuY = 0.36f, menuW = 0.25f;
 
-    DRAW_RECT(menuX, menuY, menuW, 0.055f, 15, 23, 42, 235);
+    DRAW_RECT(menuX, menuY, menuW, 0.055f, 15, 23, 42, 240);
     DRAW_RECT(menuX, menuY + 0.026f, menuW, 0.003f, 34, 197, 94, 255);
 
-    std::string title = "CAR CATEGORIES";
-    if (g_MenuState == MENU_DEALERSHIP_CARS) title = g_Categories[g_SelectedCategoryIdx];
-    else if (g_MenuState == MENU_PARKING) title = "MY GARAGE (" + g_CurrentAccount + ")";
-    DrawTextUI(title, menuX, menuY - 0.015f, 0.45f, 255, 255, 255, 255, 1);
+    std::string title = "SHADA XU - CATEGORIES";
+    if (g_MenuState == MENU_DEALERSHIP_CARS) title = "SHADA XU - " + g_Categories[g_SelectedCategoryIdx];
+    else if (g_MenuState == MENU_PARKING) title = "SHADA XU - PARKING";
+    DrawTextUI(title, menuX, menuY - 0.015f, 0.42f, 255, 255, 255, 255, 1);
 
-    DRAW_RECT(menuX, menuY + 0.043f, menuW, 0.03f, 30, 41, 59, 220);
-    DrawTextUI("[A] Open/Buy   [X] Back/Close   [Down] Next", menuX, menuY + 0.032f, 0.30f, 148, 163, 184, 255, 1);
+    DRAW_RECT(menuX, menuY + 0.043f, menuW, 0.03f, 30, 41, 59, 225);
+    DrawTextUI("[A] Select/Buy   [X] Back/Close   [Down] Next", menuX, menuY + 0.032f, 0.29f, 148, 163, 184, 255, 1);
 
-    float startY = menuY + 0.075f, itemH = 0.035f;
-    int maxVisible = 11;
-
-    if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) {
-        for (int i = 0; i < (int)g_Categories.size(); i++) {
-            float y = startY + i * itemH;
-            bool selected = (i == g_SelectedItemIdx);
-            int count = (int)GetCarsInCategory(g_Categories[i]).size();
-            std::string catLabel = g_Categories[i] + " (" + std::to_string(count) + ")";
-            DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 34 : 15, selected ? 197 : 23, selected ? 94 : 42, selected ? 220 : 200);
-            DrawTextUI((selected ? "> " : "") + catLabel, menuX - 0.115f, y - 0.012f, 0.35f, 255, 255, 255, 255, 0);
-        }
-    }
-    else if (g_MenuState == MENU_DEALERSHIP_CARS) {
-        auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
-        int startIdx = (g_SelectedItemIdx / maxVisible) * maxVisible;
-        int endIdx = std::min(startIdx + maxVisible, (int)cars.size());
-        for (int i = startIdx; i < endIdx; i++) {
-            float y = startY + (i - startIdx) * itemH;
-            bool selected = (i == g_SelectedItemIdx);
-            std::string label = cars[i].displayName + " - $" + std::to_string(cars[i].price);
-            DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 34 : 15, selected ? 197 : 23, selected ? 94 : 42, selected ? 220 : 200);
-            DrawTextUI((selected ? "> " : "") + label, menuX - 0.115f, y - 0.012f, 0.34f, 255, 255, 255, 255, 0);
-        }
-    }
-    else if (g_MenuState == MENU_PARKING) {
-        auto myCars = GetMyCars();
-        if (myCars.empty()) {
-            DRAW_RECT(menuX, startY, menuW, itemH, 15, 23, 42, 200);
-            DrawTextUI("No owned vehicles found!", menuX, startY - 0.012f, 0.35f, 248, 113, 113, 255, 1);
-        } else {
-            int startIdx = (g_SelectedItemIdx / maxVisible) * maxVisible;
-            int endIdx = std::min(startIdx + maxVisible, (int)myCars.size());
-            for (int i = startIdx; i < endIdx; i++) {
-                float y = startY + (i - startIdx) * itemH;
-                bool selected = (i == g_SelectedItemIdx);
-                std::string label = myCars[i]->displayName + " [" + myCars[i]->plateText + "]";
-                DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 59 : 15, selected ? 130 : 23, selected ? 246 : 42, selected ? 220 : 200);
-                DrawTextUI((selected ? "> " : "") + label, menuX - 0.115f, y - 0.012f, 0.34f, 255, 255, 255, 255, 0);
-            }
-        }
-    }
+float startY = menuY + 0.075f, itemH = 0.034f;
+int maxVisible = 10;
+if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) {
+for (int i = 0; i < (int)g_Categories.size(); i++) {
+float y = startY + i * itemH;
+bool selected = (i == g_SelectedItemIdx);
+int count = (int)GetCarsInCategory(g_Categories[i]).size();
+std::string catLabel = g_Categories[i] + " (" + std::to_string(count) + ")";
+DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 34 : 15, selected ? 197 : 23, selected ? 94 : 42, selected ? 230 : 210);
+DrawTextUI((selected ? "> " : "") + catLabel, menuX - 0.115f, y - 0.012f, 0.34f, 255, 255, 255, 255, 0);
 }
-
+}
+else if (g_MenuState == MENU_DEALERSHIP_CARS) {
+auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
+int startIdx = (g_SelectedItemIdx / maxVisible) * maxVisible;
+int endIdx = std::min(startIdx + maxVisible, (int)cars.size());
+for (int i = startIdx; i < endIdx; i++) {
+float y = startY + (i - startIdx) * itemH;
+bool selected = (i == g_SelectedItemIdx);
+std::string label = cars[i].displayName + " - $" + std::to_string(cars[i].price);
+DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 34 : 15, selected ? 197 : 23, selected ? 94 : 42, selected ? 230 : 210);
+DrawTextUI((selected ? "> " : "") + label, menuX - 0.115f, y - 0.012f, 0.33f, 255, 255, 255, 255, 0);
+}
+}
+else if (g_MenuState == MENU_PARKING) {
+auto myCars = GetMyCars();
+if (myCars.empty()) {
+DRAW_RECT(menuX, startY, menuW, itemH, 15, 23, 42, 210);
+DrawTextUI("No owned vehicles found!", menuX, startY - 0.012f, 0.34f, 248, 113, 113, 255, 1);
+} else {
+int startIdx = (g_SelectedItemIdx / maxVisible) * maxVisible;
+int endIdx = std::min(startIdx + maxVisible, (int)myCars.size());
+for (int i = startIdx; i < endIdx; i++) {
+float y = startY + (i - startIdx) * itemH;
+bool selected = (i == g_SelectedItemIdx);
+std::string label = myCars[i]->displayName + " [" + myCars[i]->plateText + "]";
+DRAW_RECT(menuX, y, menuW, itemH - 0.002f, selected ? 59 : 15, selected ? 130 : 23, selected ? 246 : 42, selected ? 230 : 210);
+DrawTextUI((selected ? "> " : "") + label, menuX - 0.115f, y - 0.012f, 0.33f, 255, 255, 255, 255, 0);
+}
+}
+}
+}
 void UpdatePreviewForCurrentSelection() {
-    if (g_MenuState == MENU_DEALERSHIP_CARS) {
-        auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
-        if (!cars.empty() && g_SelectedItemIdx < (int)cars.size())
-            SpawnPreviewVehicle(cars[g_SelectedItemIdx].modelName, DEALERSHIP_PREVIEW_POS, DEALERSHIP_PREVIEW_HEADING, nullptr);
-    }
-    else if (g_MenuState == MENU_PARKING && g_CurrentParkingIdx >= 0) {
-        auto myCars = GetMyCars();
-        if (!myCars.empty() && g_SelectedItemIdx < (int)myCars.size()) {
-            ParkingSpot spot = g_ParkingSpots[g_CurrentParkingIdx];
-            SpawnPreviewVehicle(myCars[g_SelectedItemIdx]->modelName, spot.coords, spot.heading, myCars[g_SelectedItemIdx]);
-        }
-    }
+if (g_MenuState == MENU_DEALERSHIP_CARS) {
+auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
+if (!cars.empty() && g_SelectedItemIdx < (int)cars.size()) {
+SpawnPreviewVehicle(cars[g_SelectedItemIdx].modelName, DEALERSHIP_PREVIEW_POS, DEALERSHIP_PREVIEW_HEADING, nullptr);
+}
+}
+else if (g_MenuState == MENU_PARKING && g_CurrentParkingIdx >= 0) {
+auto myCars = GetMyCars();
+if (!myCars.empty() && g_SelectedItemIdx < (int)myCars.size()) {
+ParkingSpot spot = g_ParkingSpots[g_CurrentParkingIdx];
+SpawnPreviewVehicle(myCars[g_SelectedItemIdx]->modelName, spot.spawnCoords, spot.heading, myCars[g_SelectedItemIdx]);
+}
+}
 }
 void ScriptMain() {
-    ReadAccountName();
-    LoadDatabase();
-
-    Blip dealerBlip = ADD_BLIP_FOR_COORD(DEALERSHIP_MARKER.x, DEALERSHIP_MARKER.y, DEALERSHIP_MARKER.z);
-    SET_BLIP_SPRITE(dealerBlip, 225);
-    SET_BLIP_COLOUR(dealerBlip, 2);
-    SET_BLIP_AS_SHORT_RANGE(dealerBlip, true);
-    BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
-    ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("Car Dealership");
-    END_TEXT_COMMAND_SET_BLIP_NAME(dealerBlip);
-
-    for (const auto& spot : g_ParkingSpots) {
-        Blip pBlip = ADD_BLIP_FOR_COORD(spot.coords.x, spot.coords.y, spot.coords.z);
-        SET_BLIP_SPRITE(pBlip, 357);
-        SET_BLIP_COLOUR(pBlip, 3);
-        SET_BLIP_AS_SHORT_RANGE(pBlip, true);
-        BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
-        ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("Vehicle Parking");
-        END_TEXT_COMMAND_SET_BLIP_NAME(pBlip);
-    }
-
-    DWORD lastSaveTick = GetTickCount();
-
-    while (true) {
-        Ped playerPed = PLAYER_PED_ID();
-        Vector3 playerPos = GET_ENTITY_COORDS(playerPed, true);
-
-        if (GetTickCount() - lastSaveTick > 3000) {
-            lastSaveTick = GetTickCount();
-            if (g_ActivePlayerVehicle != 0 && DOES_ENTITY_EXIST(g_ActivePlayerVehicle) && g_ActiveCarDBId != -1) {
-                for (auto& c : g_OwnedCars) {
-                    if (c.id == g_ActiveCarDBId) {
-                        CaptureCarCustomization(g_ActivePlayerVehicle, c);
-                        SaveDatabase();
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (g_PreviewVehicle != 0 && DOES_ENTITY_EXIST(g_PreviewVehicle)) {
-            SET_ENTITY_HEADING(g_PreviewVehicle, GET_ENTITY_HEADING(g_PreviewVehicle) + 0.4f);
-        }
-
-        float distDealer = GetDistance(playerPos, DEALERSHIP_MARKER);
-        if (distDealer < 35.0f) {
-            DRAW_MARKER(1, DEALERSHIP_MARKER.x, DEALERSHIP_MARKER.y, DEALERSHIP_MARKER.z - 1.0f,
-                0, 0, 0, 0, 0, 0, 2.5f, 2.5f, 1.0f, 0, 255, 50, 140, false, true, 2, false, nullptr, nullptr, false);
-        }
-
-        int nearParkingIdx = -1;
-        for (int i = 0; i < (int)g_ParkingSpots.size(); i++) {
-            float d = GetDistance(playerPos, g_ParkingSpots[i].coords);
-            if (d < 40.0f) {
-                DRAW_MARKER(1, g_ParkingSpots[i].coords.x, g_ParkingSpots[i].coords.y, g_ParkingSpots[i].coords.z - 1.0f,
-                    0, 0, 0, 0, 0, 0, 2.5f, 2.5f, 1.0f, 0, 180, 255, 140, false, true, 2, false, nullptr, nullptr, false);
-            }
-            if (d < 2.5f) nearParkingIdx = i;
-        }
-
-        bool btnA = IS_DISABLED_CONTROL_JUST_PRESSED(0, 21) || IS_CONTROL_JUST_PRESSED(0, 21);
-        bool btnX = IS_DISABLED_CONTROL_JUST_PRESSED(0, 22) || IS_CONTROL_JUST_PRESSED(0, 22);
-        bool btnDown = IS_DISABLED_CONTROL_JUST_PRESSED(0, 187) || IS_CONTROL_JUST_PRESSED(0, 187);
-        bool btnUp = IS_DISABLED_CONTROL_JUST_PRESSED(0, 188) || IS_CONTROL_JUST_PRESSED(0, 188);
-
-        if (g_MenuState == MENU_CLOSED) {
-            if (distDealer < 2.2f) {
-                DrawTextUI("Press [A] (Sprint) to Open Car Dealership", 0.5f, 0.85f, 0.42f, 255, 255, 255, 255, 1);
-                if (btnA) {
-                    g_MenuState = MENU_DEALERSHIP_CATEGORIES;
-                    g_SelectedItemIdx = 0;
-                }
-            }
-            else if (nearParkingIdx != -1) {
-                DrawTextUI("Press [A] (Sprint) to Open Parking Garage", 0.5f, 0.85f, 0.42f, 255, 255, 255, 255, 1);
-                if (btnA) {
-                    g_MenuState = MENU_PARKING;
-                    g_CurrentParkingIdx = nearParkingIdx;
-                    g_SelectedItemIdx = 0;
-                    UpdatePreviewForCurrentSelection();
-                }
-            }
-        }
-        else {
-            DISABLE_CONTROL_ACTION(0, 21, true);
-            DISABLE_CONTROL_ACTION(0, 22, true);
-
-            int listSize = 0;
-            if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) listSize = (int)g_Categories.size();
-            else if (g_MenuState == MENU_DEALERSHIP_CARS) listSize = (int)GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]).size();
-            else if (g_MenuState == MENU_PARKING) listSize = (int)GetMyCars().size();
-
-            if (btnDown && listSize > 0) {
-                g_SelectedItemIdx = (g_SelectedItemIdx + 1) % listSize;
-                UpdatePreviewForCurrentSelection();
-            }
-            if (btnUp && listSize > 0) {
-                g_SelectedItemIdx = (g_SelectedItemIdx - 1 + listSize) % listSize;
-                UpdatePreviewForCurrentSelection();
-            }
-
-            if (btnX) {
-                if (g_MenuState == MENU_DEALERSHIP_CARS) {
-                    DeletePreviewVehicle();
-                    g_MenuState = MENU_DEALERSHIP_CATEGORIES;
-                    g_SelectedItemIdx = g_SelectedCategoryIdx;
-                } else {
-                    DeletePreviewVehicle();
-                    g_MenuState = MENU_CLOSED;
-                }
-            }
-
-            if (btnA) {
-                if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) {
-                    g_SelectedCategoryIdx = g_SelectedItemIdx;
-                    g_MenuState = MENU_DEALERSHIP_CARS;
-                    g_SelectedItemIdx = 0;
-                    UpdatePreviewForCurrentSelection();
-                }
-                else if (g_MenuState == MENU_DEALERSHIP_CARS) {
-                    auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
-                    if (!cars.empty() && g_SelectedItemIdx < (int)cars.size()) {
-                        DealershipCar chosen = cars[g_SelectedItemIdx];
-                        int cash = GetPlayerCash();
-                        if (cash >= chosen.price) {
-                            SetPlayerCash(cash - chosen.price);
-                            OwnedCar newCar = { (int)g_OwnedCars.size() + 1, g_CurrentAccount, chosen.displayName, chosen.modelName,
-                                4, 4, 4, 4, 0, 0, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, "RP" + std::to_string(1001 + (int)g_OwnedCars.size()) };
-                            g_OwnedCars.push_back(newCar);
-                            SaveDatabase();
-                            SpawnRealVehicle(g_OwnedCars.back(), DEALERSHIP_SPAWN_POS, DEALERSHIP_SPAWN_HEADING);
-                            g_MenuState = MENU_CLOSED;
-                            ShowNotification("Purchased " + chosen.displayName + " (Silver)!");
-                        } else {
-                            ShowNotification("Not enough money! Need $" + std::to_string(chosen.price));
-                        }
-                    }
-                }
-                else if (g_MenuState == MENU_PARKING && g_CurrentParkingIdx >= 0) {
-                    auto myCars = GetMyCars();
-                    if (!myCars.empty() && g_SelectedItemIdx < (int)myCars.size()) {
-                        ParkingSpot spot = g_ParkingSpots[g_CurrentParkingIdx];
-                        SpawnRealVehicle(*myCars[g_SelectedItemIdx], spot.coords, spot.heading);
-                        g_MenuState = MENU_CLOSED;
-                        ShowNotification("Spawned " + myCars[g_SelectedItemIdx]->displayName);
-                    }
-                }
-            }
-            DrawMenu();
-        }
-
-        if (GetTickCount() < g_NotifyTimer && !g_NotifyMsg.empty()) {
-            DRAW_RECT(0.5f, 0.10f, 0.35f, 0.04f, 15, 23, 42, 230);
-            DrawTextUI(g_NotifyMsg, 0.5f, 0.088f, 0.38f, 34, 197, 94, 255, 1);
-        }
-
-        scriptWait(0);
-    }
+ReadAccountName();
+LoadDatabase();
+Blip dealerBlip = ADD_BLIP_FOR_COORD(DEALERSHIP_MARKER.x, DEALERSHIP_MARKER.y, DEALERSHIP_MARKER.z);
+SET_BLIP_SPRITE(dealerBlip, 225);
+SET_BLIP_COLOUR(dealerBlip, 2);
+SET_BLIP_AS_SHORT_RANGE(dealerBlip, true);
+BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
+ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("SHADA XU Dealership");
+END_TEXT_COMMAND_SET_BLIP_NAME(dealerBlip);
+for (const auto& spot : g_ParkingSpots) {
+Blip pBlip = ADD_BLIP_FOR_COORD(spot.coords.x, spot.coords.y, spot.coords.z);
+SET_BLIP_SPRITE(pBlip, 357);
+SET_BLIP_COLOUR(pBlip, 3);
+SET_BLIP_AS_SHORT_RANGE(pBlip, true);
+BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
+ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("SHADA XU Parking");
+END_TEXT_COMMAND_SET_BLIP_NAME(pBlip);
 }
-
+DWORD lastSaveTick = GetTickCount();
+while (true) {
+Ped playerPed = PLAYER_PED_ID();
+Vector3 playerPos = GET_ENTITY_COORDS(playerPed, true);
+if (GetTickCount() - lastSaveTick > 3000) {
+lastSaveTick = GetTickCount();
+if (g_ActivePlayerVehicle != 0 && DOES_ENTITY_EXIST(g_ActivePlayerVehicle) && g_ActiveCarDBId != -1) {
+for (auto& c : g_OwnedCars) {
+if (c.id == g_ActiveCarDBId) {
+CaptureCarCustomization(g_ActivePlayerVehicle, c);
+SaveDatabase();
+break;
+}
+}
+}
+}
+if (g_PreviewVehicle != 0 && DOES_ENTITY_EXIST(g_PreviewVehicle)) {
+SET_ENTITY_HEADING(g_PreviewVehicle, GET_ENTITY_HEADING(g_PreviewVehicle) + 0.4f);
+}
+float distDealer = GetDistance(playerPos, DEALERSHIP_MARKER);
+if (distDealer < 35.0f) {
+DRAW_MARKER(1, DEALERSHIP_MARKER.x, DEALERSHIP_MARKER.y, DEALERSHIP_MARKER.z - 1.0f,
+0, 0, 0, 0, 0, 0, 2.2f, 2.2f, 1.0f, 0, 255, 50, 140, false, true, 2, false, nullptr, nullptr, false);
+}
+int nearParkingIdx = -1;
+for (int i = 0; i < (int)g_ParkingSpots.size(); i++) {
+float d = GetDistance(playerPos, g_ParkingSpots[i].coords);
+if (d < 40.0f) {
+DRAW_MARKER(1, g_ParkingSpots[i].coords.x, g_ParkingSpots[i].coords.y, g_ParkingSpots[i].coords.z - 1.0f,
+0, 0, 0, 0, 0, 0, 2.2f, 2.2f, 1.0f, 0, 180, 255, 140, false, true, 2, false, nullptr, nullptr, false);
+}
+if (d < 2.2f) nearParkingIdx = i;
+}
+bool btnA = IS_DISABLED_CONTROL_JUST_PRESSED(0, 21) || IS_CONTROL_JUST_PRESSED(0, 21);
+bool btnX = IS_DISABLED_CONTROL_JUST_PRESSED(0, 22) || IS_CONTROL_JUST_PRESSED(0, 22);
+bool btnDown = IS_DISABLED_CONTROL_JUST_PRESSED(0, 187) || IS_CONTROL_JUST_PRESSED(0, 187);
+bool btnUp = IS_DISABLED_CONTROL_JUST_PRESSED(0, 188) || IS_CONTROL_JUST_PRESSED(0, 188);
+if (g_MenuState == MENU_CLOSED) {
+if (distDealer < 2.0f) {
+DrawTextUI("Press [A] (Sprint) to Open SHADA XU Dealership", 0.5f, 0.85f, 0.42f, 255, 255, 255, 255, 1);
+if (btnA) {
+g_MenuState = MENU_DEALERSHIP_CATEGORIES;
+g_SelectedItemIdx = 0;
+}
+}
+else if (nearParkingIdx != -1) {
+DrawTextUI("Press [A] (Sprint) to Open SHADA XU Parking", 0.5f, 0.85f, 0.42f, 255, 255, 255, 255, 1);
+if (btnA) {
+g_MenuState = MENU_PARKING;
+g_CurrentParkingIdx = nearParkingIdx;
+g_SelectedItemIdx = 0;
+UpdatePreviewForCurrentSelection();
+}
+}
+}
+else {
+DISABLE_CONTROL_ACTION(0, 21, true);
+DISABLE_CONTROL_ACTION(0, 22, true);
+int listSize = 0;
+if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) listSize = (int)g_Categories.size();
+else if (g_MenuState == MENU_DEALERSHIP_CARS) listSize = (int)GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]).size();
+else if (g_MenuState == MENU_PARKING) listSize = (int)GetMyCars().size();
+if (btnDown && listSize > 0) {
+g_SelectedItemIdx = (g_SelectedItemIdx + 1) % listSize;
+UpdatePreviewForCurrentSelection();
+}
+if (btnUp && listSize > 0) {
+g_SelectedItemIdx = (g_SelectedItemIdx - 1 + listSize) % listSize;
+UpdatePreviewForCurrentSelection();
+}
+if (btnX) {
+if (g_MenuState == MENU_DEALERSHIP_CARS) {
+DeletePreviewVehicle();
+g_MenuState = MENU_DEALERSHIP_CATEGORIES;
+g_SelectedItemIdx = g_SelectedCategoryIdx;
+} else {
+DeletePreviewVehicle();
+g_MenuState = MENU_CLOSED;
+}
+}
+if (btnA) {
+if (g_MenuState == MENU_DEALERSHIP_CATEGORIES) {
+g_SelectedCategoryIdx = g_SelectedItemIdx;
+g_MenuState = MENU_DEALERSHIP_CARS;
+g_SelectedItemIdx = 0;
+UpdatePreviewForCurrentSelection();
+}
+else if (g_MenuState == MENU_DEALERSHIP_CARS) {
+auto cars = GetCarsInCategory(g_Categories[g_SelectedCategoryIdx]);
+if (!cars.empty() && g_SelectedItemIdx < (int)cars.size()) {
+DealershipCar chosen = cars[g_SelectedItemIdx];
+int cash = GetPlayerCash();
+if (cash >= chosen.price) {
+DeductPlayerCash(chosen.price);
+OwnedCar newCar = { (int)g_OwnedCars.size() + 1, g_CurrentAccount, chosen.displayName, chosen.modelName,
+4, 4, 4, 4, 0, 0, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, "RP" + std::to_string(1001 + (int)g_OwnedCars.size()) };
+g_OwnedCars.push_back(newCar);
+SaveDatabase();
+SpawnRealVehicle(g_OwnedCars.back(), DEALERSHIP_SPAWN_POS, DEALERSHIP_SPAWN_HEADING);
+g_MenuState = MENU_CLOSED;
+ShowNotification("Purchased " + chosen.displayName + " (Silver)!");
+} else {
+ShowNotification("No Money! Need $" + std::to_string(chosen.price));
+}
+}
+}
+else if (g_MenuState == MENU_PARKING && g_CurrentParkingIdx >= 0) {
+auto myCars = GetMyCars();
+if (!myCars.empty() && g_SelectedItemIdx < (int)myCars.size()) {
+ParkingSpot spot = g_ParkingSpots[g_CurrentParkingIdx];
+SpawnRealVehicle(*myCars[g_SelectedItemIdx], spot.spawnCoords, spot.heading);
+g_MenuState = MENU_CLOSED;
+ShowNotification("Spawned " + myCars[g_SelectedItemIdx]->displayName);
+}
+}
+}
+DrawMenu();
+}
+if (GetTickCount() < g_NotifyTimer && !g_NotifyMsg.empty()) {
+DRAW_RECT(0.5f, 0.12f, 0.35f, 0.045f, 15, 23, 42, 240);
+DrawTextUI(g_NotifyMsg, 0.5f, 0.107f, 0.40f, 239, 68, 68, 255, 1);
+}
+scriptWait(0);
+}
+}
 BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved) {
-    if (reason == DLL_PROCESS_ATTACH) scriptRegister(hInstance, ScriptMain);
-    else if (reason == DLL_PROCESS_DETACH) scriptUnregister(hInstance);
-    return TRUE;
+if (reason == DLL_PROCESS_ATTACH) scriptRegister(hInstance, ScriptMain);
+else if (reason == DLL_PROCESS_DETACH) scriptUnregister(hInstance);
+return TRUE;
 }
