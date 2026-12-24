@@ -209,33 +209,62 @@ std::vector<CarItem> shopCars = {
 };
 
 std::vector<std::string> categories = {"Super", "Sports", "SUV", "Muscle", "Off-Road", "Motorcycle"};
-const float SHOP_X = -56.45f;
-const float SHOP_Y = -1096.85f;
+
+const float SHOP_X = -38.80f;
+const float SHOP_Y = -1109.50f;
 const float SHOP_Z = 26.42f;
 
-const float PREVIEW_X = -47.50f;
-const float PREVIEW_Y = -1097.20f;
+const float PREVIEW_X = -44.20f;
+const float PREVIEW_Y = -1098.50f;
 const float PREVIEW_Z = 26.42f;
 
 std::vector<ParkingSpot> parkingSpots = {
     {"Parking - Pillbox Hill", -30.5f, -1089.2f, 26.4f, 70.0f},
     {"Parking - Central Garage", 215.8f, -809.5f, 30.7f, 250.0f},
+    {"Parking - Legion Square", 232.1f, -788.4f, 30.6f, 160.0f},
     {"Parking - Airport LSIA", -1034.6f, -2733.1f, 20.1f, 330.0f},
     {"Parking - Sandy Shores", 1737.5f, 3709.8f, 34.1f, 20.0f},
-    {"Parking - Paleto Bay", -245.4f, 6258.2f, 31.4f, 225.0f}
+    {"Parking - Paleto Bay", -245.4f, 6258.2f, 31.4f, 225.0f},
+    {"Parking - Vespucci Beach", -1184.2f, -1509.5f, 4.3f, 125.0f},
+    {"Parking - Del Perro Pier", -1615.4f, -1062.8f, 13.0f, 50.0f},
+    {"Parking - Vinewood Blvd", 318.5f, 168.4f, 103.5f, 160.0f},
+    {"Parking - Eclipse Towers", -773.4f, 312.5f, 85.7f, 180.0f},
+    {"Parking - Casino Diamond", 925.3f, 51.2f, 80.9f, 60.0f},
+    {"Parking - Maze Bank Arena", -254.8f, -2024.6f, 29.9f, 320.0f},
+    {"Parking - Hospital Pillbox", 307.2f, -595.4f, 43.2f, 70.0f},
+    {"Parking - Police Station LSPD", 408.5f, -980.2f, 29.2f, 50.0f},
+    {"Parking - Grove Street", 102.4f, -1938.5f, 20.8f, 320.0f},
+    {"Parking - La Mesa", 726.4f, -1088.2f, 22.1f, 270.0f},
+    {"Parking - Mirror Park", 1152.3f, -455.8f, 66.9f, 75.0f},
+    {"Parking - Chumash", -3152.4f, 1125.6f, 20.8f, 340.0f},
+    {"Parking - Harmony", 548.2f, 2670.4f, 42.1f, 10.0f},
+    {"Parking - Grapeseed", 1692.5f, 4785.3f, 41.9f, 90.0f},
+    {"Parking - Mount Chiliad", 425.6f, 6465.2f, 28.8f, 50.0f},
+    {"Parking - Docks LS", 815.4f, -2982.6f, 6.0f, 270.0f}
 };
 
 std::vector<OwnedCarData> ownedCars;
 Vehicle previewVeh = 0;
 std::string currentPreviewModel = "";
 float previewHeading = 0.0f;
-
 Vehicle activeOwnedVeh = 0;
 int activeOwnedIndex = -1;
 DWORD lastSaveTime = 0;
+HMODULE g_hModule = NULL;
+std::string GetSaveFilePath() {
+    char path[MAX_PATH];
+    if (g_hModule != NULL && GetModuleFileNameA(g_hModule, path, MAX_PATH) > 0) {
+        std::string fullPath(path);
+        size_t pos = fullPath.find_last_of("\\/");
+        if (pos != std::string::npos) {
+            return fullPath.substr(0, pos + 1) + "OneStateAccountCars.txt";
+        }
+    }
+    return "OneStateAccountCars.txt";
+}
 
 void SaveAllOwnedCars() {
-    std::ofstream file("KurdOneStateCars.txt", std::ios::trunc);
+    std::ofstream file(GetSaveFilePath(), std::ios::trunc);
     if (!file.is_open()) return;
 
     for (const auto& car : ownedCars) {
@@ -257,14 +286,15 @@ void SaveAllOwnedCars() {
         }
         file << "\n";
     }
+    file.flush();
     file.close();
 }
 
 void LoadAllOwnedCars() {
-    ownedCars.clear();
-    std::ifstream file("KurdOneStateCars.txt");
+    std::ifstream file(GetSaveFilePath());
     if (!file.is_open()) return;
 
+    std::vector<OwnedCarData> loaded;
     std::string line;
     while (std::getline(file, line)) {
         if (line.empty()) continue;
@@ -295,11 +325,15 @@ void LoadAllOwnedCars() {
             for (int i = 0; i < 50; i++) {
                 car.mods[i] = std::stoi(tokens[14 + i]);
             }
-            ownedCars.push_back(car);
+            loaded.push_back(car);
         }
     }
     file.close();
+    if (!loaded.empty() || ownedCars.empty()) {
+        ownedCars = loaded;
+    }
 }
+
 int FindOwnedCarIndex(const std::string& model) {
     for (size_t i = 0; i < ownedCars.size(); i++) {
         if (ownedCars[i].model == model) return (int)i;
@@ -326,7 +360,6 @@ void AddNewSilverCar(const std::string& model, const std::string& displayName) {
     ownedCars.push_back(car);
     SaveAllOwnedCars();
 }
-
 void CaptureVehicleCustomizations(Vehicle veh, OwnedCarData& data) {
     if (!ENTITY::DOES_ENTITY_EXIST(veh)) return;
 
@@ -387,6 +420,7 @@ int GetPlayerMoney() {
     
     return spCash;
 }
+
 bool DeductPlayerMoney(int amount) {
     if (amount <= 0) return true;
     int mpWallet = 0, mpBank = 0;
@@ -540,6 +574,7 @@ bool IsDownJustPressed() {
 bool IsUpJustPressed() {
     return CONTROLS::IS_DISABLED_CONTROL_JUST_PRESSED(0, 188) || CONTROLS::IS_CONTROL_JUST_PRESSED(0, 172);
 }
+
 void main() {
     LoadAllOwnedCars();
 
@@ -646,14 +681,14 @@ void main() {
 
         if (menuState == 1) {
             DeletePreviewVehicle();
-            DrawRect(0.14f, 0.14f, 0.23f, 0.05f, 20, 130, 45, 240);
-            DrawMenuText("PESHANGAY SAYARA [A: Halbzhera | X: Daxstn]", 0.035f, 0.125f, 0.32f, 255, 255, 255, 255);
+            DrawRect(0.32f, 0.14f, 0.24f, 0.05f, 20, 130, 45, 240);
+            DrawMenuText("PESHANGAY SAYARA [A: Halbzhera | X: Daxstn]", 0.21f, 0.125f, 0.32f, 255, 255, 255, 255);
 
             for (size_t i = 0; i < categories.size(); i++) {
                 float yPos = 0.18f + (i * 0.035f);
                 bool isSel = (selectedIndex == (int)i);
-                DrawRect(0.14f, yPos + 0.012f, 0.23f, 0.033f, isSel ? 0 : 15, isSel ? 180 : 15, isSel ? 60 : 15, 220);
-                DrawMenuText(categories[i], 0.035f, yPos, 0.35f, 255, 255, 255, 255);
+                DrawRect(0.32f, yPos + 0.012f, 0.24f, 0.033f, isSel ? 0 : 15, isSel ? 180 : 15, isSel ? 60 : 15, 220);
+                DrawMenuText(categories[i], 0.21f, yPos, 0.35f, 255, 255, 255, 255);
             }
 
             if (IsUpJustPressed()) selectedIndex = (selectedIndex - 1 + (int)categories.size()) % (int)categories.size();
@@ -679,8 +714,8 @@ void main() {
                 UpdatePreviewVehicle(filtered[selectedIndex].model);
             }
 
-            DrawRect(0.14f, 0.14f, 0.23f, 0.05f, 20, 130, 45, 240);
-            DrawMenuText(selectedCategory + " | Para: $" + std::to_string(GetPlayerMoney()), 0.035f, 0.125f, 0.35f, 255, 255, 255, 255);
+            DrawRect(0.32f, 0.14f, 0.24f, 0.05f, 20, 130, 45, 240);
+            DrawMenuText(selectedCategory + " | Para: $" + std::to_string(GetPlayerMoney()), 0.21f, 0.125f, 0.35f, 255, 255, 255, 255);
 
             for (size_t i = 0; i < filtered.size(); i++) {
                 float yPos = 0.18f + (i * 0.035f);
@@ -688,58 +723,55 @@ void main() {
                 bool owned = (FindOwnedCarIndex(filtered[i].model) != -1);
                 std::string label = filtered[i].name + (owned ? " [KRDRAWA]" : " - $" + std::to_string(filtered[i].price));
 
-                DrawRect(0.14f, yPos + 0.012f, 0.23f, 0.033f, isSel ? 0 : 15, isSel ? 180 : 15, isSel ? 60 : 15, 220);
-                DrawMenuText(label, 0.035f, yPos, 0.32f, owned ? 100 : 255, 255, owned ? 100 : 255, 255);
+                DrawRect(0.32f, yPos + 0.012f, 0.24f, 0.033f, isSel ? 0 : 15, isSel ? 180 : 15, isSel ? 60 : 15, 220);
+                DrawMenuText(label, 0.21f, yPos, 0.32f, owned ? 100 : 255, 255, owned ? 100 : 255, 255);
             }
 
-            if (IsUpJustPressed()) selectedIndex = (selectedIndex - 1 + (int)filtered.size()) % (int)filtered.size();
-            if (IsDownJustPressed()) selectedIndex = (selectedIndex + 1) % (int)filtered.size();
-            if (IsAcceptJustPressed() && !filtered.empty()) {
-                CarItem chosen = filtered[selectedIndex];
-                if (FindOwnedCarIndex(chosen.model) != -1) {
-                    ShowNotification("~y~Am sayarayet peshtr kriwa! Bro bo Parking spawn bka.");
-                } else {
-                    if (DeductPlayerMoney(chosen.price)) {
-                        AddNewSilverCar(chosen.model, chosen.name);
-                        ShowNotification("~g~Piroza! Sayaray " + chosen.name + " ba rangi Silver krdra.");
-                    } else {
-                        ShowNotification("~r~Parat bash nakat bo krini am sayaraya!");
-                    }
-                }
-            }
-            if (IsCancelJustPressed()) {
-                DeletePreviewVehicle();
-                selectedIndex = 0;
-                menuState = 1;
-            }
-        }
-        else if (menuState == 3) {
-            DrawRect(0.14f, 0.14f, 0.23f, 0.05f, 20, 90, 170, 240);
-            DrawMenuText("GARAJI ONESTATE [A: Spawn | X: Daxstn]", 0.035f, 0.125f, 0.32f, 255, 255, 255, 255);
-
-            if (ownedCars.empty()) {
-                DrawRect(0.14f, 0.192f, 0.23f, 0.035f, 15, 15, 15, 220);
-                DrawMenuText("Hich sayarayakt nakriwa!", 0.035f, 0.18f, 0.35f, 255, 100, 100, 255);
-            } else {
-                if (selectedIndex >= (int)ownedCars.size()) selectedIndex = 0;
-                for (size_t i = 0; i < ownedCars.size(); i++) {
-                    float yPos = 0.18f + (i * 0.035f);
-                    bool isSel = (selectedIndex == (int)i);
-                    DrawRect(0.14f, yPos + 0.012f, 0.23f, 0.033f, isSel ? 0 : 15, isSel ? 130 : 15, isSel ? 230 : 15, 220);
-                    DrawMenuText(ownedCars[i].displayName, 0.035f, yPos, 0.35f, 255, 255, 255, 255);
-                }
-
-                if (IsUpJustPressed()) selectedIndex = (selectedIndex - 1 + (int)ownedCars.size()) % (int)ownedCars.size();
-                if (IsDownJustPressed()) selectedIndex = (selectedIndex + 1) % (int)ownedCars.size();
-                if (IsAcceptJustPressed() && activeParkingIndex >= 0) {
-                    ParkingSpot spot = parkingSpots[activeParkingIndex];
-                    SpawnOwnedVehicle(selectedIndex, spot.x, spot.y, spot.z, spot.heading);
-                    ShowNotification("~g~Sayaraka ba hamw Custom-akanawa spawn kra!");
-                    menuState = 0;
-                    activeParkingIndex = -1;
-                }
-            }
-
+if (IsUpJustPressed()) selectedIndex = (selectedIndex - 1 + (int)filtered.size()) % (int)filtered.size();
+if (IsDownJustPressed()) selectedIndex = (selectedIndex + 1) % (int)filtered.size();
+if (IsAcceptJustPressed() && !filtered.empty()) {
+CarItem chosen = filtered[selectedIndex];
+if (FindOwnedCarIndex(chosen.model) != -1) {
+ShowNotification("~y~Am sayarayet peshtr kriwa! Bro bo Parking spawn bka.");
+} else {
+if (DeductPlayerMoney(chosen.price)) {
+AddNewSilverCar(chosen.model, chosen.name);
+ShowNotification("~g~Piroza! Sayaray " + chosen.name + " ba rangi Silver krdra.");
+} else {
+ShowNotification("~r~Parat bash nakat bo krini am sayaraya!");
+}
+}
+}
+if (IsCancelJustPressed()) {
+DeletePreviewVehicle();
+selectedIndex = 0;
+menuState = 1;
+}
+}
+else if (menuState == 3) {
+DrawRect(0.32f, 0.14f, 0.24f, 0.05f, 20, 90, 170, 240);
+DrawMenuText("GARAJI ONESTATE [A: Spawn | X: Daxstn]", 0.21f, 0.125f, 0.32f, 255, 255, 255, 255);
+if (ownedCars.empty()) {
+DrawRect(0.32f, 0.192f, 0.24f, 0.035f, 15, 15, 15, 220);
+DrawMenuText("Hich sayarayakt nakriwa!", 0.21f, 0.18f, 0.35f, 255, 100, 100, 255);
+} else {
+if (selectedIndex >= (int)ownedCars.size()) selectedIndex = 0;
+for (size_t i = 0; i < ownedCars.size(); i++) {
+float yPos = 0.18f + (i * 0.035f);
+bool isSel = (selectedIndex == (int)i);
+DrawRect(0.32f, yPos + 0.012f, 0.24f, 0.033f, isSel ? 0 : 15, isSel ? 130 : 15, isSel ? 230 : 15, 220);
+DrawMenuText(ownedCars[i].displayName, 0.21f, yPos, 0.35f, 255, 255, 255, 255);
+}
+if (IsUpJustPressed()) selectedIndex = (selectedIndex - 1 + (int)ownedCars.size()) % (int)ownedCars.size();
+if (IsDownJustPressed()) selectedIndex = (selectedIndex + 1) % (int)ownedCars.size();
+if (IsAcceptJustPressed() && activeParkingIndex >= 0) {
+ParkingSpot spot = parkingSpots[activeParkingIndex];
+SpawnOwnedVehicle(selectedIndex, spot.x, spot.y, spot.z, spot.heading);
+ShowNotification("~g~Sayaraka ba hamw Custom-akanawa spawn kra!");
+menuState = 0;
+activeParkingIndex = -1;
+}
+}
 if (IsCancelJustPressed()) {
 menuState = 0;
 activeParkingIndex = -1;
@@ -755,6 +787,7 @@ main();
 BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved) {
 switch (reason) {
 case DLL_PROCESS_ATTACH:
+g_hModule = hInstance;
 scriptRegister(hInstance, ScriptMain);
 break;
 case DLL_PROCESS_DETACH:
