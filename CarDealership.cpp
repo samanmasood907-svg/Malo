@@ -1,13 +1,143 @@
-#include "natives.h"
-#include "types.h"
-#include "enums.h"
-#include "main.h"
+#include <windows.h>
 #include <vector>
 #include <string>
 #include <fstream>
 #include <sstream>
 #include <algorithm>
+#include <cstdint>
 
+extern "C" {
+    __declspec(dllimport) void scriptRegister(HMODULE module, void(*LP_SCRIPT_MAIN)());
+    __declspec(dllimport) void scriptUnregister(HMODULE module);
+    __declspec(dllimport) void scriptWait(DWORD time);
+    __declspec(dllimport) void nativeInit(UINT64 hash);
+    __declspec(dllimport) void nativePush64(UINT64 val);
+    __declspec(dllimport) PUINT64 nativeCall();
+}
+
+#define WAIT(x) scriptWait(x)
+typedef DWORD Void;
+typedef DWORD Any;
+typedef DWORD uint;
+typedef DWORD Hash;
+typedef int Entity;
+typedef int Player;
+typedef int Ped;
+typedef int Vehicle;
+typedef int Blip;
+typedef struct { alignas(8) float x; alignas(8) float y; alignas(8) float z; } Vector3;
+
+template <typename T> static inline void nativePush(T val) {
+    UINT64 val64 = 0;
+    if (sizeof(T) > sizeof(UINT64)) throw "error";
+    *reinterpret_cast<T*>(&val64) = val;
+    nativePush64(val64);
+}
+static inline void pushArgs() {}
+template <typename First, typename... Rest> static inline void pushArgs(First first, Rest... rest) {
+    nativePush(first);
+    pushArgs(rest...);
+}
+template <typename R, typename... Args> static inline R invoke(UINT64 hash, Args... args) {
+    nativeInit(hash);
+    pushArgs(args...);
+    return *reinterpret_cast<R*>(nativeCall());
+}
+template <typename... Args> static inline void invokeVoid(UINT64 hash, Args... args) {
+    nativeInit(hash);
+    pushArgs(args...);
+    nativeCall();
+}
+
+namespace PLAYER {
+    static inline Ped PLAYER_PED_ID() { return invoke<Ped>(0xD80958FC74E988A6); }
+}
+namespace ENTITY {
+    static inline Hash GET_ENTITY_MODEL(Entity e) { return invoke<Hash>(0x9F47B058362C84B5, e); }
+    static inline Vector3 GET_ENTITY_COORDS(Entity e, BOOL alive) { return invoke<Vector3>(0x3FEF770D40960D5A, e, alive); }
+    static inline BOOL DOES_ENTITY_EXIST(Entity e) { return invoke<BOOL>(0x7239B21A38F536BA, e); }
+    static inline void SET_ENTITY_AS_MISSION_ENTITY(Entity e, BOOL p1, BOOL p2) { invokeVoid(0xAD738C3085FE7E11, e, p1, p2); }
+    static inline void FREEZE_ENTITY_POSITION(Entity e, BOOL toggle) { invokeVoid(0x428CA6DBD1094446, e, toggle); }
+    static inline void SET_ENTITY_COLLISION(Entity e, BOOL toggle, BOOL keepPhysics) { invokeVoid(0x1A9205C1B9EE827F, e, toggle, keepPhysics); }
+    static inline void SET_ENTITY_INVINCIBLE(Entity e, BOOL toggle) { invokeVoid(0x3882114BDE571AD4, e, toggle); }
+    static inline void SET_ENTITY_HEADING(Entity e, float heading) { invokeVoid(0x8E2530AA8ADA980E, e, heading); }
+}
+namespace VEHICLE {
+    static inline Vehicle CREATE_VEHICLE(Hash model, float x, float y, float z, float heading, BOOL isNetwork, BOOL netMission) { return invoke<Vehicle>(0xAF35D0D2583051B0, model, x, y, z, heading, isNetwork, netMission); }
+    static inline void DELETE_VEHICLE(Vehicle* veh) { invokeVoid(0xEA386986E786A54F, veh); }
+    static inline void SET_VEHICLE_DOORS_LOCKED(Vehicle veh, int status) { invokeVoid(0xB664292EAECF7FA6, veh, status); }
+    static inline void SET_VEHICLE_ON_GROUND_PROPERLY(Vehicle veh) { invoke<BOOL>(0x49733E92263139D1, veh); }
+    static inline void SET_VEHICLE_ENGINE_ON(Vehicle veh, BOOL val, BOOL instantly, BOOL noAutoTurnOn) { invokeVoid(0x2497C4717C8B881E, veh, val, instantly, noAutoTurnOn); }
+    static inline void SET_VEHICLE_MOD_KIT(Vehicle veh, int modKit) { invokeVoid(0x1F2AA07F00B3217A, veh, modKit); }
+    static inline void SET_VEHICLE_COLOURS(Vehicle veh, int primary, int secondary) { invokeVoid(0x4F1D4BE3A7F24601, veh, primary, secondary); }
+    static inline void GET_VEHICLE_COLOURS(Vehicle veh, int* primary, int* secondary) { invokeVoid(0xA19435F193E081AC, veh, primary, secondary); }
+    static inline void SET_VEHICLE_EXTRA_COLOURS(Vehicle veh, int pearl, int wheel) { invokeVoid(0x2036F561ADD12E33, veh, pearl, wheel); }
+    static inline void GET_VEHICLE_EXTRA_COLOURS(Vehicle veh, int* pearl, int* wheel) { invokeVoid(0x3BC4245933A166F7, veh, pearl, wheel); }
+    static inline void SET_VEHICLE_WHEEL_TYPE(Vehicle veh, int type) { invokeVoid(0x487EB21CC7295BA1, veh, type); }
+    static inline int GET_VEHICLE_WHEEL_TYPE(Vehicle veh) { return invoke<int>(0xB3ED155309F7CEBF, veh); }
+    static inline void SET_VEHICLE_WINDOW_TINT(Vehicle veh, int tint) { invokeVoid(0x57C51E6BAD752696, veh, tint); }
+    static inline int GET_VEHICLE_WINDOW_TINT(Vehicle veh) { return invoke<int>(0x0EE21293DAD47C95, veh); }
+    static inline void SET_VEHICLE_NUMBER_PLATE_TEXT_INDEX(Vehicle veh, int index) { invokeVoid(0x9088EB5A43FFB0A1, veh, index); }
+    static inline int GET_VEHICLE_NUMBER_PLATE_TEXT_INDEX(Vehicle veh) { return invoke<int>(0xF11BC2DD9A3E7195, veh); }
+    static inline void TOGGLE_VEHICLE_MOD(Vehicle veh, int modType, BOOL toggle) { invokeVoid(0x2A1F4F37F95BAD08, veh, modType, toggle); }
+    static inline BOOL IS_TOGGLE_MOD_ON(Vehicle veh, int modType) { return invoke<BOOL>(0x84B233A8C8FC8AE7, veh, modType); }
+    static inline void SET_VEHICLE_MOD(Vehicle veh, int modType, int modIndex, BOOL customTires) { invokeVoid(0x6AF0636DDEDCB6DD, veh, modType, modIndex, customTires); }
+    static inline int GET_VEHICLE_MOD(Vehicle veh, int modType) { return invoke<int>(0x772960298DA26FDB, veh, modType); }
+    static inline void _SET_VEHICLE_NEON_LIGHT_ENABLED(Vehicle veh, int index, BOOL toggle) { invokeVoid(0x2AA720E4287BF269, veh, index, toggle); }
+    static inline void _SET_VEHICLE_NEON_LIGHTS_COLOUR(Vehicle veh, int r, int g, int b) { invokeVoid(0x8E0A582209A62695, veh, r, g, b); }
+    static inline void _GET_VEHICLE_NEON_LIGHTS_COLOUR(Vehicle veh, int* r, int* g, int* b) { invokeVoid(0x7619EEE8C886757F, veh, r, g, b); }
+}
+namespace PED {
+    static inline void SET_PED_INTO_VEHICLE(Ped ped, Vehicle veh, int seat) { invokeVoid(0xF75B0D629E1C063D, ped, veh, seat); }
+    static inline BOOL IS_PED_IN_ANY_VEHICLE(Ped ped, BOOL atGetIn) { return invoke<BOOL>(0x997ABD671D25CA0B, ped, atGetIn); }
+    static inline Vehicle GET_VEHICLE_PED_IS_IN(Ped ped, BOOL lastVeh) { return invoke<Vehicle>(0x9A9112A0FE9A4713, ped, lastVeh); }
+}
+namespace STREAMING {
+    static inline BOOL IS_MODEL_IN_CDIMAGE(Hash model) { return invoke<BOOL>(0x35B9E0803292B641, model); }
+    static inline BOOL IS_MODEL_A_VEHICLE(Hash model) { return invoke<BOOL>(0x19AAC8F07BFEC53E, model); }
+    static inline void REQUEST_MODEL(Hash model) { invokeVoid(0x963D27A58DF860AC, model); }
+    static inline BOOL HAS_MODEL_LOADED(Hash model) { return invoke<BOOL>(0x98A4EB5D89A0C952, model); }
+    static inline void SET_MODEL_AS_NO_LONGER_NEEDED(Hash model) { invokeVoid(0xE532F5D78798DAAB, model); }
+}
+namespace GAMEPLAY {
+    static inline Hash GET_HASH_KEY(char* str) { return invoke<Hash>(0xD24D37CC275948CC, str); }
+    static inline void CLEAR_AREA_OF_VEHICLES(float x, float y, float z, float radius, BOOL p4, BOOL p5, BOOL p6, BOOL p7, BOOL p8) { invokeVoid(0x01C7B9B38428AEB6, x, y, z, radius, p4, p5, p6, p7, p8); }
+}
+namespace STATS {
+    static inline BOOL STAT_GET_INT(Hash statHash, int* outValue, int p2) { return invoke<BOOL>(0x767FBC2AC802EF3D, statHash, outValue, p2); }
+    static inline BOOL STAT_SET_INT(Hash statHash, int value, BOOL save) { return invoke<BOOL>(0xB3271D7AB655B441, statHash, value, save); }
+}
+namespace UI {
+    static inline void _SET_NOTIFICATION_TEXT_ENTRY(char* type) { invokeVoid(0x202709F4C58A0424, type); }
+    static inline void _ADD_TEXT_COMPONENT_STRING(char* text) { invokeVoid(0x6C188BE134E074AA, text); }
+    static inline int _DRAW_NOTIFICATION(BOOL blink, BOOL p1) { return invoke<int>(0x2ED7843F8F801023, blink, p1); }
+    static inline void _SET_TEXT_COMPONENT_FORMAT(char* inputType) { invokeVoid(0x8509B634FBE7DA11, inputType); }
+    static inline void _DISPLAY_HELP_TEXT_FROM_STRING_LABEL(int p0, BOOL loop, BOOL beep, int shape) { invokeVoid(0x238FFE5C7B0498A6, p0, loop, beep, shape); }
+    static inline void SET_TEXT_FONT(int font) { invokeVoid(0x66E0276CC5F6B9DA, font); }
+    static inline void SET_TEXT_SCALE(float p0, float size) { invokeVoid(0x07C837F9A01C34C9, p0, size); }
+    static inline void SET_TEXT_COLOUR(int r, int g, int b, int a) { invokeVoid(0xBE6B23FFA53FB442, r, g, b, a); }
+    static inline void SET_TEXT_OUTLINE() { invokeVoid(0x2513DFB0FB8400FE); }
+    static inline void _SET_TEXT_ENTRY(char* text) { invokeVoid(0x25FBB336DF1804CB, text); }
+    static inline void _DRAW_TEXT(float x, float y) { invokeVoid(0xCD015E5BB0D96A57, x, y); }
+    static inline Blip ADD_BLIP_FOR_COORD(float x, float y, float z) { return invoke<Blip>(0x5A039BB0BCA604B6, x, y, z); }
+    static inline void SET_BLIP_SPRITE(Blip blip, int spriteId) { invokeVoid(0xDF735600A4696DAF, blip, spriteId); }
+    static inline void SET_BLIP_COLOUR(Blip blip, int color) { invokeVoid(0x03D7FB09E75D6B7E, blip, color); }
+    static inline void SET_BLIP_AS_SHORT_RANGE(Blip blip, BOOL toggle) { invokeVoid(0xBE8BE4FE60E27B72, blip, toggle); }
+    static inline void BEGIN_TEXT_COMMAND_SET_BLIP_NAME(char* text) { invokeVoid(0xF9113A30DE5C6670, text); }
+    static inline void END_TEXT_COMMAND_SET_BLIP_NAME(Blip blip) { invokeVoid(0xBC38B49BCB83BC9B, blip); }
+}
+namespace GRAPHICS {
+    static inline void DRAW_RECT(float x, float y, float w, float h, int r, int g, int b, int a) { invokeVoid(0x3A618A217E5154F0, x, y, w, h, r, g, b, a); }
+    static inline void DRAW_MARKER(int type, float x, float y, float z, float dx, float dy, float dz, float rx, float ry, float rz, float sx, float sy, float sz, int r, int g, int b, int a, BOOL bob, BOOL faceCam, int p19, BOOL rotate, char* dict, char* name, BOOL drawOnEnts) { invokeVoid(0x28477EC23D892089, type, x, y, z, dx, dy, dz, rx, ry, rz, sx, sy, sz, r, g, b, a, bob, faceCam, p19, rotate, dict, name, drawOnEnts); }
+}
+namespace CONTROLS {
+    static inline BOOL IS_CONTROL_JUST_PRESSED(int inputGroup, int control) { return invoke<BOOL>(0x580417101DDB492F, inputGroup, control); }
+    static inline BOOL IS_DISABLED_CONTROL_JUST_PRESSED(int inputGroup, int control) { return invoke<BOOL>(0x91AEF906BCA88877, inputGroup, control); }
+    static inline void DISABLE_CONTROL_ACTION(int inputGroup, int control, BOOL disable) { invokeVoid(0xFE99B66D079CF6BC, inputGroup, control, disable); }
+}
+namespace SYSTEM {
+    static inline float VDIST(float x1, float y1, float z1, float x2, float y2, float z2) { return invoke<float>(0x2A488C176D52CCA5, x1, y1, z1, x2, y2, z2); }
+}
 struct CarItem {
     std::string category;
     std::string name;
@@ -35,6 +165,7 @@ struct OwnedCarData {
     int neonR, neonG, neonB;
     int mods[50];
 };
+
 std::vector<CarItem> shopCars = {
     {"Super", "Adder", "adder", 1000000},
     {"Super", "Autarch", "autarch", 1750000},
@@ -128,6 +259,7 @@ void SaveAllOwnedCars() {
     }
     file.close();
 }
+
 void LoadAllOwnedCars() {
     ownedCars.clear();
     std::ifstream file("KurdOneStateCars.txt");
@@ -168,7 +300,6 @@ void LoadAllOwnedCars() {
     }
     file.close();
 }
-
 int FindOwnedCarIndex(const std::string& model) {
     for (size_t i = 0; i < ownedCars.size(); i++) {
         if (ownedCars[i].model == model) return (int)i;
@@ -195,6 +326,7 @@ void AddNewSilverCar(const std::string& model, const std::string& displayName) {
     ownedCars.push_back(car);
     SaveAllOwnedCars();
 }
+
 void CaptureVehicleCustomizations(Vehicle veh, OwnedCarData& data) {
     if (!ENTITY::DOES_ENTITY_EXIST(veh)) return;
 
@@ -241,58 +373,58 @@ void ApplyVehicleCustomizations(Vehicle veh, const OwnedCarData& data) {
 
 int GetPlayerMoney() {
     int mpWallet = 0, mpBank = 0, spCash = 0;
-    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("MP0_WALLET_BALANCE"), &mpWallet, -1);
-    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("MP0_BANK_BALANCE"), &mpBank, -1);
+    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_WALLET_BALANCE"), &mpWallet, -1);
+    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_BANK_BALANCE"), &mpBank, -1);
     if (mpWallet > 0 || mpBank > 0) return mpWallet + mpBank;
 
     Hash model = ENTITY::GET_ENTITY_MODEL(PLAYER::PLAYER_PED_ID());
-    if (model == GAMEPLAY::GET_HASH_KEY("player_zero"))
-        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("SP0_TOTAL_CASH"), &spCash, -1);
-    else if (model == GAMEPLAY::GET_HASH_KEY("player_one"))
-        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("SP1_TOTAL_CASH"), &spCash, -1);
-    else if (model == GAMEPLAY::GET_HASH_KEY("player_two"))
-        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("SP2_TOTAL_CASH"), &spCash, -1);
+    if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_zero"))
+        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP0_TOTAL_CASH"), &spCash, -1);
+    else if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_one"))
+        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP1_TOTAL_CASH"), &spCash, -1);
+    else if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_two"))
+        STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP2_TOTAL_CASH"), &spCash, -1);
     
     return spCash;
 }
 bool DeductPlayerMoney(int amount) {
     if (amount <= 0) return true;
     int mpWallet = 0, mpBank = 0;
-    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("MP0_WALLET_BALANCE"), &mpWallet, -1);
-    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY("MP0_BANK_BALANCE"), &mpBank, -1);
+    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_WALLET_BALANCE"), &mpWallet, -1);
+    STATS::STAT_GET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_BANK_BALANCE"), &mpBank, -1);
 
     if (mpWallet >= amount) {
-        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("MP0_WALLET_BALANCE"), mpWallet - amount, true);
+        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_WALLET_BALANCE"), mpWallet - amount, true);
         return true;
     } else if ((mpWallet + mpBank) >= amount) {
         int rem = amount - mpWallet;
-        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("MP0_WALLET_BALANCE"), 0, true);
-        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("MP0_BANK_BALANCE"), mpBank - rem, true);
+        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_WALLET_BALANCE"), 0, true);
+        STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"MP0_BANK_BALANCE"), mpBank - rem, true);
         return true;
     }
 
     int spCash = GetPlayerMoney();
     if (spCash >= amount) {
         Hash model = ENTITY::GET_ENTITY_MODEL(PLAYER::PLAYER_PED_ID());
-        if (model == GAMEPLAY::GET_HASH_KEY("player_zero"))
-            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("SP0_TOTAL_CASH"), spCash - amount, true);
-        else if (model == GAMEPLAY::GET_HASH_KEY("player_one"))
-            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("SP1_TOTAL_CASH"), spCash - amount, true);
-        else if (model == GAMEPLAY::GET_HASH_KEY("player_two"))
-            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY("SP2_TOTAL_CASH"), spCash - amount, true);
+        if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_zero"))
+            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP0_TOTAL_CASH"), spCash - amount, true);
+        else if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_one"))
+            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP1_TOTAL_CASH"), spCash - amount, true);
+        else if (model == GAMEPLAY::GET_HASH_KEY((char*)"player_two"))
+            STATS::STAT_SET_INT(GAMEPLAY::GET_HASH_KEY((char*)"SP2_TOTAL_CASH"), spCash - amount, true);
         return true;
     }
     return false;
 }
 
 void ShowNotification(const std::string& text) {
-    UI::_SET_NOTIFICATION_TEXT_ENTRY("STRING");
+    UI::_SET_NOTIFICATION_TEXT_ENTRY((char*)"STRING");
     UI::_ADD_TEXT_COMPONENT_STRING((char*)text.c_str());
     UI::_DRAW_NOTIFICATION(false, false);
 }
 
 void ShowHelpText(const std::string& text) {
-    UI::_SET_TEXT_COMPONENT_FORMAT("STRING");
+    UI::_SET_TEXT_COMPONENT_FORMAT((char*)"STRING");
     UI::_ADD_TEXT_COMPONENT_STRING((char*)text.c_str());
     UI::_DISPLAY_HELP_TEXT_FROM_STRING_LABEL(0, 0, 1, -1);
 }
@@ -388,7 +520,7 @@ void DrawMenuText(const std::string& text, float x, float y, float scale, int r,
     UI::SET_TEXT_SCALE(0.0f, scale);
     UI::SET_TEXT_COLOUR(r, g, b, a);
     UI::SET_TEXT_OUTLINE();
-    UI::_SET_TEXT_ENTRY("STRING");
+    UI::_SET_TEXT_ENTRY((char*)"STRING");
     UI::_ADD_TEXT_COMPONENT_STRING((char*)text.c_str());
     UI::_DRAW_TEXT(x, y);
 }
@@ -415,8 +547,8 @@ void main() {
     UI::SET_BLIP_SPRITE(shopBlip, 225);
     UI::SET_BLIP_COLOUR(shopBlip, 2);
     UI::SET_BLIP_AS_SHORT_RANGE(shopBlip, true);
-    UI::BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
-    UI::_ADD_TEXT_COMPONENT_STRING("Peshangay Sayara (Shop)");
+    UI::BEGIN_TEXT_COMMAND_SET_BLIP_NAME((char*)"STRING");
+    UI::_ADD_TEXT_COMPONENT_STRING((char*)"Peshangay Sayara (Shop)");
     UI::END_TEXT_COMMAND_SET_BLIP_NAME(shopBlip);
 
     for (const auto& spot : parkingSpots) {
@@ -424,7 +556,7 @@ void main() {
         UI::SET_BLIP_SPRITE(pBlip, 357);
         UI::SET_BLIP_COLOUR(pBlip, 3);
         UI::SET_BLIP_AS_SHORT_RANGE(pBlip, true);
-        UI::BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
+        UI::BEGIN_TEXT_COMMAND_SET_BLIP_NAME((char*)"STRING");
         UI::_ADD_TEXT_COMPONENT_STRING((char*)spot.name.c_str());
         UI::END_TEXT_COMMAND_SET_BLIP_NAME(pBlip);
     }
@@ -608,7 +740,7 @@ void main() {
                 }
             }
 
-            if (IsCancelJustPressed()) {
+if (IsCancelJustPressed()) {
 menuState = 0;
 activeParkingIndex = -1;
 }
@@ -620,16 +752,14 @@ void ScriptMain() {
 srand(GetTickCount());
 main();
 }
-BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
-{
-    switch (reason)
-    {
-    case DLL_PROCESS_ATTACH:
-        scriptRegister(hInstance, ScriptMain);
-        break;
-    case DLL_PROCESS_DETACH:
-        scriptUnregister(hInstance);
-        break;
-    }
-    return TRUE;
+BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved) {
+switch (reason) {
+case DLL_PROCESS_ATTACH:
+scriptRegister(hInstance, ScriptMain);
+break;
+case DLL_PROCESS_DETACH:
+scriptUnregister(hInstance);
+break;
+}
+return TRUE;
 }
