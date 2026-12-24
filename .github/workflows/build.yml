@@ -1,0 +1,41 @@
+name: Build ASI
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup MSVC x64
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    - name: Compile CarDealership.asi
+      shell: cmd
+      run: |
+        (
+        echo LIBRARY ScriptHookV.dll
+        echo EXPORTS
+        echo     scriptRegister
+        echo     scriptUnregister
+        echo     scriptWait
+        echo     nativeInit
+        echo     nativePush64
+        echo     nativeCall
+        ) > ScriptHookV.def
+        lib /def:ScriptHookV.def /out:ScriptHookV.lib /machine:x64
+        cl /LD /EHsc /O2 /std:c++17 CarDealership.cpp ScriptHookV.lib /Fe:CarDealership.asi /link /DLL user32.lib
+
+    - name: Upload CarDealership.asi
+      uses: actions/upload-artifact@v4
+      with:
+        name: CarDealership.asi
+        path: CarDealership.asi
