@@ -1,5 +1,7 @@
-#include "script.h"
-#include "keyboard.h"
+#include "inc\natives.h"
+#include "inc\types.h"
+#include "inc\enums.h"
+#include "inc\main.h"
 #include <vector>
 #include <string>
 #include <fstream>
@@ -617,4 +619,17 @@ WAIT(0);
 void ScriptMain() {
 srand(GetTickCount());
 main();
+}
+BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
+{
+    switch (reason)
+    {
+    case DLL_PROCESS_ATTACH:
+        scriptRegister(hInstance, ScriptMain);
+        break;
+    case DLL_PROCESS_DETACH:
+        scriptUnregister(hInstance);
+        break;
+    }
+    return TRUE;
 }
